@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitLife Tech — Gestión de Rutinas</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon: #39FF14;
+    --neon-dim: rgba(57,255,20,0.12);
+    --neon-mid: rgba(57,255,20,0.35);
+    --bg: #080808;
+    --bg2: #111111;
+    --bg3: #181818;
+    --border: rgba(57,255,20,0.2);
+    --text: #e8e8e8;
+    --muted: #666;
+    --red: #FF3B3B;
+    --yellow: #FFD600;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(57,255,20,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(57,255,20,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(8,8,8,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--neon);
+    text-shadow: 0 0 20px rgba(57,255,20,0.5);
+  }
+
+  .logo span { color: var(--text); }
+
+  .status-dot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: all 0.3s;
+  }
+  .dot.online { background: var(--neon); box-shadow: 0 0 8px var(--neon); animation: pulse 2s infinite; }
+  .dot.offline { background: var(--red); }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* MAIN LAYOUT */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 60px 0 48px;
+  }
+
+  .hero-tag {
+    display: inline-block;
+    border: 1px solid var(--border);
+    color: var(--neon);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 5px 16px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(56px, 10vw, 100px);
+    line-height: 0.9;
+    letter-spacing: 4px;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 .accent { color: var(--neon); text-shadow: 0 0 40px rgba(57,255,20,0.4); }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 300;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+
+  /* STATS BAR */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 40px;
+  }
+
+  .stat {
+    background: var(--bg2);
+    padding: 20px 24px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 40px;
+    color: var(--neon);
+    line-height: 1;
+    text-shadow: 0 0 20px rgba(57,255,20,0.3);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* CONTROLS */
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    padding: 10px 20px;
+    border-radius: 4px;
+    border: 1px solid;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: var(--neon);
+    color: #000;
+    border-color: var(--neon);
+  }
+  .btn-primary:hover { box-shadow: 0 0 24px rgba(57,255,20,0.4); transform: translateY(-1px); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border-color: rgba(255,255,255,0.15);
+  }
+  .btn-outline:hover { border-color: var(--neon); color: var(--neon); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border-color: transparent;
+    padding: 10px 14px;
+  }
+  .btn-ghost:hover { color: var(--neon); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--red);
+    border-color: rgba(255,59,59,0.3);
+    font-size: 12px;
+    padding: 7px 12px;
+  }
+  .btn-danger:hover { background: rgba(255,59,59,0.1); }
+
+  .btn-edit {
+    background: transparent;
+    color: var(--yellow);
+    border-color: rgba(255,214,0,0.3);
+    font-size: 12px;
+    padding: 7px 12px;
+  }
+  .btn-edit:hover { background: rgba(255,214,0,0.08); }
+
+  select, input {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg2);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  select:focus, input:focus { border-color: var(--neon); }
+
+  /* GRID DE RUTINAS */
+  .rutinas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 8px;
+    padding: 24px;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--neon);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+
+  .card:hover { border-color: var(--border); transform: translateY(-2px); }
+  .card:hover::before { transform: scaleX(1); }
+
+  .card-id {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .card-nombre {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    line-height: 1.1;
+  }
+
+  .card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .badge {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 2px;
+    font-weight: 500;
+  }
+
+  .badge-tipo-aerobico { background: rgba(57,255,20,0.1); color: var(--neon); border: 1px solid var(--border); }
+  .badge-tipo-anaerobico { background: rgba(255,214,0,0.1); color: var(--yellow); border: 1px solid rgba(255,214,0,0.2); }
+  .badge-nivel { background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid rgba(255,255,255,0.08); }
+
+  .card-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .info-item label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .info-item span {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .nivel-bar {
+    display: flex;
+    gap: 3px;
+    margin-top: 4px;
+  }
+
+  .nivel-dot {
+    width: 14px; height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.08);
+  }
+  .nivel-dot.active { background: var(--neon); }
+
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 16px;
+  }
+
+  /* EMPTY STATE */
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--muted);
+  }
+
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.3;
+  }
+
+  .empty h3 { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 2px; margin-bottom: 8px; }
+
+  /* MODAL */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 480px;
+    padding: 32px;
+    transform: translateY(20px);
+    transition: transform 0.25s;
+    box-shadow: 0 0 60px rgba(57,255,20,0.08);
+  }
+
+  .overlay.open .modal { transform: translateY(0); }
+
+  .modal-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--neon);
+    margin-bottom: 24px;
+  }
+
+  .form-group { margin-bottom: 16px; }
+
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .form-group input,
+  .form-group select {
+    width: 100%;
+  }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+    justify-content: flex-end;
+  }
+
+  /* TOAST */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toast {
+    background: var(--bg3);
+    border: 1px solid;
+    border-radius: 6px;
+    padding: 12px 18px;
+    font-size: 13px;
+    min-width: 240px;
+    animation: slideIn 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  .toast.success { border-color: var(--neon); color: var(--neon); }
+  .toast.error   { border-color: var(--red); color: var(--red); }
+
+  /* LOADING */
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 40px;
+    grid-column: 1/-1;
+    justify-content: center;
+  }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(57,255,20,0.2);
+    border-top-color: var(--neon);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ERROR BANNER */
+  .error-banner {
+    background: rgba(255,59,59,0.08);
+    border: 1px solid rgba(255,59,59,0.3);
+    color: var(--red);
+    padding: 12px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-bottom: 24px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .error-banner.visible { display: flex; }
+
+  @media (max-width: 600px) {
+    header { padding: 0 16px; }
+    main { padding: 24px 16px; }
+    .hero h1 { font-size: 56px; }
+    .stats { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">FitLife<span>Tech</span></div>
+  <div class="status-dot">
+    <div class="dot" id="statusDot"></div>
+    <span id="statusText">Conectando...</span>
+  </div>
+</header>
+
+<!-- HERO -->
+<main>
+  <div class="hero">
+    <div class="hero-tag">⚡ Sistema de Gestión</div>
+    <h1>RUTINAS<br><span class="accent">DE ÉLITE</span></h1>
+    <p>Administra, crea y optimiza cada rutina de entrenamiento desde un solo lugar.</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-num" id="totalRutinas">0</div>
+      <div class="stat-label">Rutinas totales</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="totalAerobico">0</div>
+      <div class="stat-label">Aeróbicas</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="totalAnaerobico">0</div>
+      <div class="stat-label">Anaeróbicas</div>
+    </div>
+  </div>
+
+  <!-- ERROR BANNER -->
+  <div class="error-banner" id="errorBanner">
+    ⚠️ No se pudo conectar con la API. Asegúrate de que Spring Boot esté corriendo en <strong>localhost:8080</strong>
+  </div>
+
+  <!-- CONTROLES -->
+  <div class="controls">
+    <button class="btn btn-primary" onclick="abrirModal()">+ Nueva Rutina</button>
+    <select id="filtroTipo" onchange="aplicarFiltros()">
+      <option value="">Todos los tipos</option>
+      <option value="Aeróbico">Aeróbico</option>
+      <option value="Anaeróbico">Anaeróbico</option>
+    </select>
+    <select id="filtroNivel" onchange="aplicarFiltros()">
+      <option value="">Todos los niveles</option>
+      <option value="1">Nivel 1</option>
+      <option value="2">Nivel 2</option>
+      <option value="3">Nivel 3</option>
+      <option value="4">Nivel 4</option>
+      <option value="5">Nivel 5</option>
+    </select>
+    <button class="btn btn-outline" onclick="ordenarPorNivel()">↑ Ordenar por nivel</button>
+    <button class="btn btn-ghost" onclick="cargarRutinas()">↺ Refrescar</button>
+  </div>
+
+  <!-- GRID -->
+  <div class="rutinas-grid" id="rutinasGrid">
+    <div class="loading"><div class="spinner"></div> Cargando rutinas...</div>
+  </div>
+</main>
+
+<!-- MODAL CREAR / EDITAR -->
+<div class="overlay" id="overlay" onclick="cerrarModalOverlay(event)">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Nueva Rutina</div>
+    <input type="hidden" id="editId">
+
+    <div class="form-row">
+      <div class="form-group" style="grid-column: span 2">
+        <label>Nombre de la rutina</label>
+        <input type="text" id="fNombre" placeholder="Ej: Cardio Intensivo">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Tipo de entrenamiento</label>
+        <select id="fTipo">
+          <option value="Aeróbico">Aeróbico</option>
+          <option value="Anaeróbico">Anaeróbico</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Nivel de dificultad (1-5)</label>
+        <input type="number" id="fNivel" min="1" max="5" placeholder="1 a 5">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Duración (horas)</label>
+        <input type="number" id="fDuracion" step="0.5" min="0.5" placeholder="Ej: 1.5">
+      </div>
+      <div class="form-group">
+        <label>Personal Trainer</label>
+        <input type="text" id="fTrainer" placeholder="Nombre del trainer">
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarRutina()">Guardar Rutina</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-container" id="toasts"></div>
+
+<script>
+  const API = 'https://abc123.ngrok-free.app/api/rutinas';
+  let rutinasData = [];
+
+  // ── INIT ──────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', cargarRutinas);
+
+  // ── FETCH RUTINAS ─────────────────────────────────────
+  async function cargarRutinas() {
+    const grid = document.getElementById('rutinasGrid');
+    grid.innerHTML = '<div class="loading"><div class="spinner"></div> Cargando rutinas...</div>';
+    try {
+      const res = await fetch(API);
+      if (!res.ok) throw new Error();
+      rutinasData = await res.json();
+      setApiStatus(true);
+      document.getElementById('errorBanner').classList.remove('visible');
+      renderRutinas(rutinasData);
+      actualizarStats(rutinasData);
+    } catch {
+      setApiStatus(false);
+      document.getElementById('errorBanner').classList.add('visible');
+      grid.innerHTML = '';
+      renderEmpty(grid);
+    }
+  }
+
+  async function ordenarPorNivel() {
+    try {
+      const res = await fetch(`${API}/ordenadas`);
+      rutinasData = await res.json();
+      renderRutinas(rutinasData);
+      toast('Rutinas ordenadas por nivel', 'success');
+    } catch { toast('Error al ordenar', 'error'); }
+  }
+
+  // ── FILTROS LOCALES ───────────────────────────────────
+  function aplicarFiltros() {
+    const tipo  = document.getElementById('filtroTipo').value;
+    const nivel = document.getElementById('filtroNivel').value;
+    let filtradas = [...rutinasData];
+    if (tipo)  filtradas = filtradas.filter(r => r.tipoEntrenamiento === tipo);
+    if (nivel) filtradas = filtradas.filter(r => r.nivelDificultad === parseInt(nivel));
+    renderRutinas(filtradas);
+  }
+
+  // ── RENDER ────────────────────────────────────────────
+  function renderRutinas(lista) {
+    const grid = document.getElementById('rutinasGrid');
+    grid.innerHTML = '';
+    if (!lista.length) { renderEmpty(grid); return; }
+    lista.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const tipoCls = r.tipoEntrenamiento?.toLowerCase().includes('aero')
+        ? 'badge-tipo-aerobico' : 'badge-tipo-anaerobico';
+      card.innerHTML = `
+        <div class="card-id">ID #${r.id}</div>
+        <div class="card-nombre">${r.nombre}</div>
+        <div class="card-badges">
+          <span class="badge ${tipoCls}">${r.tipoEntrenamiento}</span>
+          <span class="badge badge-nivel">Nivel ${r.nivelDificultad}</span>
+        </div>
+        <div class="card-info">
+          <div class="info-item">
+            <label>Duración</label>
+            <span>${r.duracionHoras}h</span>
+          </div>
+          <div class="info-item">
+            <label>Trainer</label>
+            <span>${r.personalTrainer}</span>
+          </div>
+          <div class="info-item" style="grid-column:span 2">
+            <label>Intensidad</label>
+            <div class="nivel-bar">
+              ${[1,2,3,4,5].map(n => `<div class="nivel-dot ${n <= r.nivelDificultad ? 'active' : ''}"></div>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-edit" onclick="editarRutina(${r.id})">✎ Editar</button>
+          <button class="btn btn-danger" onclick="eliminarRutina(${r.id}, '${r.nombre}')">✕ Eliminar</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function renderEmpty(grid) {
+    grid.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">🏋️</div>
+        <h3>Sin rutinas</h3>
+        <p style="color:var(--muted);font-size:13px;margin-top:6px">Crea tu primera rutina con el botón de arriba.</p>
+      </div>`;
+  }
+
+  function actualizarStats(lista) {
+    document.getElementById('totalRutinas').textContent   = lista.length;
+    document.getElementById('totalAerobico').textContent  = lista.filter(r => r.tipoEntrenamiento?.toLowerCase().includes('aero')).length;
+    document.getElementById('totalAnaerobico').textContent = lista.filter(r => r.tipoEntrenamiento?.toLowerCase().includes('anaero')).length;
+  }
+
+  // ── CREAR / EDITAR ────────────────────────────────────
+  function abrirModal(rutina = null) {
+    document.getElementById('modalTitle').textContent = rutina ? 'Editar Rutina' : 'Nueva Rutina';
+    document.getElementById('editId').value       = rutina?.id || '';
+    document.getElementById('fNombre').value      = rutina?.nombre || '';
+    document.getElementById('fTipo').value        = rutina?.tipoEntrenamiento || 'Aeróbico';
+    document.getElementById('fNivel').value       = rutina?.nivelDificultad || '';
+    document.getElementById('fDuracion').value    = rutina?.duracionHoras || '';
+    document.getElementById('fTrainer').value     = rutina?.personalTrainer || '';
+    document.getElementById('overlay').classList.add('open');
+  }
+
+  function cerrarModal() {
+    document.getElementById('overlay').classList.remove('open');
+  }
+
+  function cerrarModalOverlay(e) {
+    if (e.target === document.getElementById('overlay')) cerrarModal();
+  }
+
+  async function editarRutina(id) {
+    const rutina = rutinasData.find(r => r.id === id);
+    if (rutina) abrirModal(rutina);
+  }
+
+  async function guardarRutina() {
+    const id = document.getElementById('editId').value;
+    const body = {
+      nombre:            document.getElementById('fNombre').value.trim(),
+      tipoEntrenamiento: document.getElementById('fTipo').value,
+      nivelDificultad:   parseInt(document.getElementById('fNivel').value),
+      duracionHoras:     parseFloat(document.getElementById('fDuracion').value),
+      personalTrainer:   document.getElementById('fTrainer').value.trim()
+    };
+
+    if (!body.nombre || !body.nivelDificultad || !body.duracionHoras || !body.personalTrainer) {
+      toast('Completa todos los campos', 'error'); return;
+    }
+
+    try {
+      const url    = id ? `${API}/${id}` : API;
+      const method = id ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const msg = await res.text();
+        throw new Error(msg);
+      }
+      cerrarModal();
+      await cargarRutinas();
+      toast(id ? 'Rutina actualizada ✓' : 'Rutina creada ✓', 'success');
+    } catch (e) {
+      toast(e.message || 'Error al guardar', 'error');
+    }
+  }
+
+  // ── ELIMINAR ──────────────────────────────────────────
+  async function eliminarRutina(id, nombre) {
+    if (!confirm(`¿Eliminar la rutina "${nombre}"?`)) return;
+    try {
+      const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error();
+      await cargarRutinas();
+      toast('Rutina eliminada', 'success');
+    } catch { toast('Error al eliminar', 'error'); }
+  }
+
+  // ── STATUS API ────────────────────────────────────────
+  function setApiStatus(online) {
+    const dot  = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    dot.className  = 'dot ' + (online ? 'online' : 'offline');
+    text.textContent = online ? 'API conectada' : 'API desconectada';
+  }
+
+  // ── TOAST ─────────────────────────────────────────────
+  function toast(msg, type = 'success') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<span>${type === 'success' ? '✓' : '✕'}</span> ${msg}`;
+    document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  // ── ESC PARA CERRAR ───────────────────────────────────
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
+</script>
+</body>
+</html>
